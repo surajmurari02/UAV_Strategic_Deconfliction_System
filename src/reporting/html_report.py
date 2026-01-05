@@ -1,0 +1,583 @@
+"""
+HTML Report Generator for UAV Deconfliction System.
+
+Generates professional HTML reports with embedded visualizations,
+conflict analysis, and executive summaries.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import List, Dict, Any, Optional
+
+from ..core.models import DeconflictionResult, ConflictInfo
+
+
+@dataclass
+class ReportConfig:
+    """Configuration for HTML report generation."""
+    title: str = "UAV Deconfliction Report"
+    company_name: str = "UAV Operations Center"
+    include_animations: bool = True
+    include_metrics: bool = True
+    theme: str = "professional"  # professional, dark, light
+
+
+class HTMLReportGenerator:
+    """
+    Generate professional HTML reports for deconfliction results.
+
+    Features:
+    - Embedded base64 images (self-contained HTML)
+    - Interactive conflict timeline
+    - Executive summary section
+    - Detailed metrics and analysis
+    - Print-friendly styling
+    """
+
+    def __init__(self, config: Optional[ReportConfig] = None):
+        self.config = config or ReportConfig()
+
+    def generate_report(
+        self,
+        results: List[Dict[str, Any]],
+        output_path: str,
+        image_paths: Optional[Dict[str, str]] = None
+    ) -> str:
+        """
+        Generate a complete HTML report.
+
+        Args:
+            results: List of scenario results from deconfliction runs
+            output_path: Path to save the HTML file
+            image_paths: Optional dict mapping scenario names to image paths
+
+        Returns:
+            Path to the generated HTML file
+        """
+        html = self._build_html(results, image_paths or {})
+
+        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+        with open(output_path, 'w', encoding='utf-8') as f:
+            f.write(html)
+
+        return output_path
+
+    def _build_html(
+        self,
+        results: List[Dict[str, Any]],
+        image_paths: Dict[str, str]
+    ) -> str:
+        """Build the complete HTML document."""
+
+        # Calculate summary stats
+        total = len(results)
+        passed = sum(1 for r in results if r.get('passed', False))
+        conflicts = sum(1 for r in results if not r.get('result', {}).get('is_clear', True))
+
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{self.config.title}</title>
+    <style>
+        {self._get_css()}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <svg viewBox="0 0 100 100" width="60" height="60">
+                    <circle cx="50" cy="50" r="45" fill="none" stroke="#2563eb" stroke-width="3"/>
+                    <path d="M30 50 L50 30 L70 50 L50 70 Z" fill="#2563eb"/>
+                    <circle cx="50" cy="50" r="8" fill="#1e40af"/>
+                </svg>
+            </div>
+            <div class="header-text">
+                <h1>{self.config.title}</h1>
+                <p class="subtitle">{self.config.company_name} | Generated: {timestamp}</p>
+            </div>
+        </header>
+
+        <!-- Executive Summary -->
+        <section class="executive-summary">
+            <h2>Executive Summary</h2>
+            <div class="summary-grid">
+                <div class="summary-card {'status-clear' if conflicts == 0 else 'status-conflict'}">
+                    <div class="card-value">{'CLEAR' if conflicts == 0 else 'CONFLICTS DETECTED'}</div>
+                    <div class="card-label">Overall Status</div>
+                </div>
+                <div class="summary-card">
+                    <div class="card-value">{total}</div>
+                    <div class="card-label">Scenarios Analyzed</div>
+                </div>
+                <div class="summary-card">
+                    <div class="card-value">{passed}/{total}</div>
+                    <div class="card-label">Tests Passed</div>
+                </div>
+                <div class="summary-card">
+                    <div class="card-value">{conflicts}</div>
+                    <div class="card-label">Conflict Scenarios</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Scenario Results -->
+        <section class="scenarios">
+            <h2>Scenario Analysis</h2>
+            {self._build_scenario_cards(results, image_paths)}
+        </section>
+
+        <!-- Conflict Details -->
+        {self._build_conflict_details(results)}
+
+        <!-- Performance Metrics -->
+        {self._build_metrics_section(results) if self.config.include_metrics else ''}
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Generated by UAV Strategic Deconfliction System v2.0</p>
+            <p>CPA Optimization | Hierarchical Checking | Spatial Indexing</p>
+        </footer>
+    </div>
+
+    <script>
+        {self._get_javascript()}
+    </script>
+</body>
+</html>"""
+
+        return html
+
+    def _build_scenario_cards(
+        self,
+        results: List[Dict[str, Any]],
+        image_paths: Dict[str, str]
+    ) -> str:
+        """Build HTML cards for each scenario."""
+        cards = []
+
+        for result in results:
+            name = result.get('scenario_name', 'Unknown')
+            desc = result.get('description', '')
+            passed = result.get('passed', False)
+            is_clear = result.get('result', {}).get('is_clear', True)
+            conflict_count = result.get('result', {}).get('conflict_count', 0)
+
+            status_class = 'passed' if passed else 'failed'
+            status_text = 'PASSED' if passed else 'FAILED'
+            result_text = 'CLEAR' if is_clear else f'{conflict_count} CONFLICT(S)'
+
+            # Try to embed image
+            image_html = ''
+            if name in image_paths:
+                image_data = self._encode_image(image_paths[name])
+                if image_data:
+                    image_html = f'<img src="data:image/png;base64,{image_data}" alt="{name}" class="scenario-image"/>'
+
+            card = f"""
+            <div class="scenario-card {status_class}">
+                <div class="scenario-header">
+                    <h3>{name}</h3>
+                    <span class="status-badge {status_class}">{status_text}</span>
+                </div>
+                <p class="scenario-desc">{desc}</p>
+                <div class="scenario-result">
+                    <span class="result-label">Result:</span>
+                    <span class="result-value {'clear' if is_clear else 'conflict'}">{result_text}</span>
+                </div>
+                {image_html}
+            </div>"""
+            cards.append(card)
+
+        return '<div class="scenario-grid">' + '\n'.join(cards) + '</div>'
+
+    def _build_conflict_details(self, results: List[Dict[str, Any]]) -> str:
+        """Build detailed conflict information section."""
+        conflict_scenarios = [
+            r for r in results
+            if not r.get('result', {}).get('is_clear', True)
+        ]
+
+        if not conflict_scenarios:
+            return ''
+
+        details = ['<section class="conflict-details"><h2>Conflict Details</h2>']
+
+        for scenario in conflict_scenarios:
+            name = scenario.get('scenario_name', 'Unknown')
+            conflicts = scenario.get('result', {}).get('conflicts', [])
+
+            details.append(f'<div class="conflict-scenario"><h3>{name}</h3>')
+            details.append('<table class="conflict-table"><thead><tr>')
+            details.append('<th>Drone ID</th><th>Time Window</th><th>Location</th><th>Min Distance</th>')
+            details.append('</tr></thead><tbody>')
+
+            for conflict in conflicts:
+                drone_id = conflict.get('conflicting_drone_id', 'Unknown')
+                t_start = conflict.get('conflict_time_start', 0)
+                t_end = conflict.get('conflict_time_end', 0)
+                loc = conflict.get('conflict_location', [0, 0, 0])
+                min_dist = conflict.get('min_separation_distance', 0)
+
+                details.append(f'''<tr>
+                    <td>{drone_id}</td>
+                    <td>{t_start:.2f}s - {t_end:.2f}s</td>
+                    <td>({loc[0]:.1f}, {loc[1]:.1f}, {loc[2]:.1f})</td>
+                    <td class="danger">{min_dist:.2f}m</td>
+                </tr>''')
+
+            details.append('</tbody></table></div>')
+
+        details.append('</section>')
+        return '\n'.join(details)
+
+    def _build_metrics_section(self, results: List[Dict[str, Any]]) -> str:
+        """Build performance metrics section."""
+        metrics_data = []
+
+        for r in results:
+            perf = r.get('result', {}).get('performance', {})
+            if perf:
+                metrics_data.append({
+                    'name': r.get('scenario_name', 'Unknown'),
+                    'time_ms': perf.get('execution_time_ms', 0),
+                    'segments': perf.get('segments_checked', 0),
+                    'pruned': perf.get('segments_pruned', 0),
+                    'speedup': perf.get('speedup_factor', 1.0)
+                })
+
+        if not metrics_data:
+            return ''
+
+        avg_time = sum(m['time_ms'] for m in metrics_data) / len(metrics_data)
+        avg_speedup = sum(m['speedup'] for m in metrics_data) / len(metrics_data)
+
+        return f"""
+        <section class="metrics-section">
+            <h2>Performance Metrics</h2>
+            <div class="metrics-summary">
+                <div class="metric-box">
+                    <div class="metric-value">{avg_time:.2f}ms</div>
+                    <div class="metric-label">Avg Execution Time</div>
+                </div>
+                <div class="metric-box">
+                    <div class="metric-value">{avg_speedup:.1f}x</div>
+                    <div class="metric-label">Avg Speedup (CPA)</div>
+                </div>
+            </div>
+        </section>"""
+
+    def _encode_image(self, path: str) -> Optional[str]:
+        """Encode an image file to base64."""
+        try:
+            with open(path, 'rb') as f:
+                return base64.b64encode(f.read()).decode('utf-8')
+        except Exception:
+            return None
+
+    def _get_css(self) -> str:
+        """Get CSS styles for the report."""
+        return """
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+            color: #1a1a2e;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            padding: 2rem;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            color: #1e40af;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .executive-summary {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .executive-summary h2 {
+            margin-bottom: 1.5rem;
+            color: #1e40af;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .summary-card {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .summary-card.status-clear {
+            border-color: #22c55e;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        }
+
+        .summary-card.status-conflict {
+            border-color: #ef4444;
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        }
+
+        .card-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1e40af;
+        }
+
+        .status-clear .card-value { color: #16a34a; }
+        .status-conflict .card-value { color: #dc2626; }
+
+        .card-label {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+
+        .scenarios {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .scenarios h2 {
+            margin-bottom: 1.5rem;
+            color: #1e40af;
+        }
+
+        .scenario-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .scenario-card {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 1.5rem;
+            border-left: 4px solid #e2e8f0;
+            transition: transform 0.2s;
+        }
+
+        .scenario-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .scenario-card.passed { border-left-color: #22c55e; }
+        .scenario-card.failed { border-left-color: #ef4444; }
+
+        .scenario-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .scenario-header h3 {
+            font-size: 1.1rem;
+            color: #334155;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-badge.passed {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+        .status-badge.failed {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .scenario-desc {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .scenario-result {
+            display: flex;
+            gap: 0.5rem;
+            font-weight: 500;
+        }
+
+        .result-value.clear { color: #16a34a; }
+        .result-value.conflict { color: #dc2626; }
+
+        .scenario-image {
+            width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+            margin-top: 1rem;
+            border-radius: 8px;
+        }
+
+        .conflict-details {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .conflict-details h2 {
+            margin-bottom: 1.5rem;
+            color: #dc2626;
+        }
+
+        .conflict-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .conflict-table th,
+        .conflict-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .conflict-table th {
+            background: #f1f5f9;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .conflict-table td.danger {
+            color: #dc2626;
+            font-weight: 600;
+        }
+
+        .metrics-section {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .metrics-section h2 {
+            margin-bottom: 1.5rem;
+            color: #1e40af;
+        }
+
+        .metrics-summary {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+        }
+
+        .metric-box {
+            text-align: center;
+            padding: 1.5rem 3rem;
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border-radius: 12px;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e40af;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+
+        @media print {
+            body { background: white; }
+            .container { max-width: 100%; padding: 0; }
+            .scenario-card, .summary-card { break-inside: avoid; }
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .header { flex-direction: column; text-align: center; }
+            .summary-grid { grid-template-columns: 1fr 1fr; }
+            .scenario-grid { grid-template-columns: 1fr; }
+        }
+        """
+
+    def _get_javascript(self) -> str:
+        """Get JavaScript for interactivity."""
+        return """
+        // Add click-to-expand for scenario cards
+        document.querySelectorAll('.scenario-card').forEach(card => {
+            card.style.cursor = 'pointer';
+            card.addEventListener('click', () => {
+                card.classList.toggle('expanded');
+            });
+        });
+
+        // Print button functionality
+        function printReport() {
+            window.print();
+        }
+        """

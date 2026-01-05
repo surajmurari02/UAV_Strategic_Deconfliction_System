@@ -1,0 +1,346 @@
+[
+  {
+    "scenario_name": "Clear Mission",
+    "description": "Primary drone flies along X-axis while other drone operates 500m away in Y direction. No spatial overlap.",
+    "result": {
+      "status": "CLEAR",
+      "conflicts": [],
+      "checked_flights": 1,
+      "safety_buffer": 10.0,
+      "primary_drone_id": "primary",
+      "conflict_count": 0,
+      "conflicting_drone_ids": [],
+      "performance": {
+        "execution_time_ms": 0.124,
+        "segments_checked": 0,
+        "segments_pruned": 2,
+        "time_samples_checked": 0,
+        "cpa_calculations": 2,
+        "early_terminations": 0,
+        "pruning_efficiency_percent": 100.0,
+        "speedup_factor": 1.0
+      }
+    },
+    "expected_clear": true,
+    "passed": true,
+    "output_paths": {
+      "2d": "output/clear_mission_2d.png",
+      "3d": "output/clear_mission_3d.png",
+      "animation": "output/clear_mission_animation.gif"
+    }
+  },
+  {
+    "scenario_name": "Head-On Collision",
+    "description": "Two drones fly directly towards each other on the same path. Maximum conflict scenario.",
+    "result": {
+      "status": "CONFLICT",
+      "conflicts": [
+        {
+          "conflicting_drone_id": "other_headon",
+          "conflict_location": [
+            100.0,
+            100.0,
+            50.0
+          ],
+          "conflict_time_start": 19.1,
+          "conflict_time_end": 20.900000000000027,
+          "conflict_time_window": [
+            19.1,
+            20.900000000000027
+          ],
+          "min_separation_distance": 0.0,
+          "primary_position": [
+            100.00000000000007,
+            100.0,
+            50.0
+          ],
+          "other_position": [
+            99.99999999999993,
+            100.0,
+            50.0
+          ]
+        }
+      ],
+      "checked_flights": 1,
+      "safety_buffer": 10.0,
+      "primary_drone_id": "primary",
+      "conflict_count": 1,
+      "conflicting_drone_ids": [
+        "other_headon"
+      ],
+      "performance": {
+        "execution_time_ms": 3.232,
+        "segments_checked": 1,
+        "segments_pruned": 0,
+        "time_samples_checked": 400,
+        "cpa_calculations": 1,
+        "early_terminations": 0,
+        "pruning_efficiency_percent": 0.0,
+        "speedup_factor": 1.0
+      }
+    },
+    "expected_clear": false,
+    "passed": true,
+    "output_paths": {
+      "2d": "output/head-on_collision_2d.png",
+      "3d": "output/head-on_collision_3d.png",
+      "animation": "output/head-on_collision_animation.gif"
+    }
+  },
+  {
+    "scenario_name": "Crossing Paths",
+    "description": "Two drones fly diagonal paths that cross at the center point at the same time (X-pattern).",
+    "result": {
+      "status": "CONFLICT",
+      "conflicts": [
+        {
+          "conflicting_drone_id": "other_crossing",
+          "conflict_location": [
+            100.00000000000007,
+            100.0,
+            50.0
+          ],
+          "conflict_time_start": 19.1,
+          "conflict_time_end": 20.900000000000027,
+          "conflict_time_window": [
+            19.1,
+            20.900000000000027
+          ],
+          "min_separation_distance": 0.0,
+          "primary_position": [
+            100.00000000000007,
+            100.00000000000007,
+            50.0
+          ],
+          "other_position": [
+            100.00000000000007,
+            99.99999999999993,
+            50.0
+          ]
+        }
+      ],
+      "checked_flights": 1,
+      "safety_buffer": 10.0,
+      "primary_drone_id": "primary",
+      "conflict_count": 1,
+      "conflicting_drone_ids": [
+        "other_crossing"
+      ],
+      "performance": {
+        "execution_time_ms": 1.947,
+        "segments_checked": 1,
+        "segments_pruned": 0,
+        "time_samples_checked": 400,
+        "cpa_calculations": 1,
+        "early_terminations": 0,
+        "pruning_efficiency_percent": 0.0,
+        "speedup_factor": 1.0
+      }
+    },
+    "expected_clear": false,
+    "passed": true,
+    "output_paths": {
+      "2d": "output/crossing_paths_2d.png",
+      "3d": "output/crossing_paths_3d.png",
+      "animation": "output/crossing_paths_animation.gif"
+    }
+  },
+  {
+    "scenario_name": "Altitude Separation",
+    "description": "Two drones fly identical XY paths but separated by 30m vertically. Clear in 3D despite 2D overlap.",
+    "result": {
+      "status": "CLEAR",
+      "conflicts": [],
+      "checked_flights": 1,
+      "safety_buffer": 10.0,
+      "primary_drone_id": "primary",
+      "conflict_count": 0,
+      "conflicting_drone_ids": [],
+      "performance": {
+        "execution_time_ms": 0.057,
+        "segments_checked": 0,
+        "segments_pruned": 1,
+        "time_samples_checked": 0,
+        "cpa_calculations": 1,
+        "early_terminations": 0,
+        "pruning_efficiency_percent": 100.0,
+        "speedup_factor": 1.0
+      }
+    },
+    "expected_clear": true,
+    "passed": true,
+    "output_paths": {
+      "2d": "output/altitude_separation_2d.png",
+      "3d": "output/altitude_separation_3d.png",
+      "animation": "output/altitude_separation_animation.gif"
+    }
+  },
+  {
+    "scenario_name": "Multiple Conflicts",
+    "description": "Primary drone encounters three separate conflicts at different points along its route.",
+    "result": {
+      "status": "CONFLICT",
+      "conflicts": [
+        {
+          "conflicting_drone_id": "conflict_drone_1",
+          "conflict_location": [
+            54.0,
+            99.33333333333331,
+            50.0
+          ],
+          "conflict_time_start": 16.999999999999993,
+          "conflict_time_end": 17.700000000000003,
+          "conflict_time_window": [
+            16.999999999999993,
+            17.700000000000003
+          ],
+          "min_separation_distance": 8.1104,
+          "primary_position": [
+            57.99999999999999,
+            100.0,
+            50.0
+          ],
+          "other_position": [
+            50.0,
+            98.66666666666664,
+            50.0
+          ]
+        },
+        {
+          "conflicting_drone_id": "conflict_drone_2",
+          "conflict_location": [
+            154.00000000000017,
+            100.66666666666598,
+            50.0
+          ],
+          "conflict_time_start": 47.0000000000001,
+          "conflict_time_end": 47.70000000000011,
+          "conflict_time_window": [
+            47.0000000000001,
+            47.70000000000011
+          ],
+          "min_separation_distance": 8.1104,
+          "primary_position": [
+            158.00000000000034,
+            100.0,
+            50.0
+          ],
+          "other_position": [
+            150.0,
+            101.33333333333194,
+            50.0
+          ]
+        },
+        {
+          "conflicting_drone_id": "conflict_drone_3",
+          "conflict_location": [
+            253.9999999999993,
+            99.33333333333053,
+            50.0
+          ],
+          "conflict_time_start": 76.9999999999996,
+          "conflict_time_end": 77.69999999999956,
+          "conflict_time_window": [
+            76.9999999999996,
+            77.69999999999956
+          ],
+          "min_separation_distance": 8.1104,
+          "primary_position": [
+            257.9999999999986,
+            100.0,
+            50.0
+          ],
+          "other_position": [
+            250.0,
+            98.66666666666106,
+            50.0
+          ]
+        }
+      ],
+      "checked_flights": 3,
+      "safety_buffer": 10.0,
+      "primary_drone_id": "primary",
+      "conflict_count": 3,
+      "conflicting_drone_ids": [
+        "conflict_drone_3",
+        "conflict_drone_2",
+        "conflict_drone_1"
+      ],
+      "performance": {
+        "execution_time_ms": 1.752,
+        "segments_checked": 3,
+        "segments_pruned": 0,
+        "time_samples_checked": 451,
+        "cpa_calculations": 3,
+        "early_terminations": 0,
+        "pruning_efficiency_percent": 0.0,
+        "speedup_factor": 1.0
+      }
+    },
+    "expected_clear": false,
+    "passed": true,
+    "output_paths": {
+      "2d": "output/multiple_conflicts_2d.png",
+      "3d": "output/multiple_conflicts_3d.png",
+      "animation": "output/multiple_conflicts_animation.gif"
+    }
+  },
+  {
+    "scenario_name": "Near Miss",
+    "description": "Two drones fly parallel paths 5m apart (within 10m safety buffer). Demonstrates boundary detection.",
+    "result": {
+      "status": "CONFLICT",
+      "conflicts": [
+        {
+          "conflicting_drone_id": "other_nearmiss",
+          "conflict_location": [
+            102.5,
+            100.0,
+            50.0
+          ],
+          "conflict_time_start": 19.200000000000003,
+          "conflict_time_end": 20.800000000000026,
+          "conflict_time_window": [
+            19.200000000000003,
+            20.800000000000026
+          ],
+          "min_separation_distance": 5.0,
+          "primary_position": [
+            100.0,
+            100.00000000000007,
+            50.0
+          ],
+          "other_position": [
+            105.0,
+            99.99999999999993,
+            50.0
+          ]
+        }
+      ],
+      "checked_flights": 1,
+      "safety_buffer": 10.0,
+      "primary_drone_id": "primary",
+      "conflict_count": 1,
+      "conflicting_drone_ids": [
+        "other_nearmiss"
+      ],
+      "performance": {
+        "execution_time_ms": 19.34,
+        "segments_checked": 1,
+        "segments_pruned": 0,
+        "time_samples_checked": 400,
+        "cpa_calculations": 1,
+        "early_terminations": 0,
+        "pruning_efficiency_percent": 0.0,
+        "speedup_factor": 1.0
+      }
+    },
+    "expected_clear": false,
+    "passed": true,
+    "output_paths": {
+      "2d": "output/near_miss_2d.png",
+      "3d": "output/near_miss_3d.png",
+      "animation": "output/near_miss_animation.gif"
+    }
+  }
+]

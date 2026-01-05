@@ -1,0 +1,65 @@
+# UAV Strategic Deconfliction System - Docker Compose Configuration
+# Provides convenient orchestration for running the system
+
+version: '3.8'
+
+services:
+  uav-deconfliction:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: uav-deconfliction:latest
+    container_name: uav-deconfliction
+    volumes:
+      # Mount output directory for accessing generated visualizations
+      - ./output:/app/output
+    environment:
+      - PYTHONUNBUFFERED=1
+      - MPLBACKEND=Agg
+    # Default: run quick demo
+    command: ["python", "main.py", "--quick"]
+
+  # Service for running full demo with animations
+  demo-full:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: uav-deconfliction:latest
+    container_name: uav-demo-full
+    volumes:
+      - ./output:/app/output
+    environment:
+      - PYTHONUNBUFFERED=1
+      - MPLBACKEND=Agg
+    command: ["python", "main.py"]
+    profiles:
+      - full
+
+  # Service for running tests
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: uav-deconfliction:latest
+    container_name: uav-tests
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: ["python", "-m", "pytest", "tests/", "-v", "--tb=short"]
+    profiles:
+      - test
+
+  # Service for running all scenarios
+  all-scenarios:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: uav-deconfliction:latest
+    container_name: uav-all-scenarios
+    volumes:
+      - ./output:/app/output
+    environment:
+      - PYTHONUNBUFFERED=1
+      - MPLBACKEND=Agg
+    command: ["python", "main.py", "--all"]
+    profiles:
+      - all
